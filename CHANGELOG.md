@@ -5,6 +5,141 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+# [3.0.0](https://github.com/rubix-studios-pty-ltd/payload-dub/compare/v2.0.13...v3.0.0) (2026-11-30)
+
+* fix!: secure Dub access and shortlink lifecycle management ([866f202](https://github.com/rubix-studios-pty-ltd/payload-dub/commit/866f202e3de2e45d0aad6b57556846098ae56cd0))
+
+### BREAKING CHANGES
+
+* restrict generated collection access to the
+  configured admin authentication collection and automatically
+  remove managed shortlinks when source documents are deleted.
+
+## [2.0.13](https://github.com/rubix-studios-pty-ltd/payload-dub/compare/v2.0.12...v2.0.13) (2026-11-25)
+
+### Bug Fixes
+
+* **remote:** simplify tenant ID check in remoteLinks function ([5a7c07c](https://github.com/rubix-studios-pty-ltd/payload-dub/commit/5a7c07cab4251e6d0704736933d643739d20ad0b))
+* respect configured Dub server URL in analytics client ([ce031ca](https://github.com/rubix-studios-pty-ltd/payload-dub/commit/ce031ca69019c48149a4f4398eacc002a49fa29f))
+
+## [2.0.12](https://github.com/rubix-studios-pty-ltd/payload-dub/compare/v2.0.11...v2.0.12) (2026-11-24)
+
+### Bug Fixes
+
+* payload minimum version ([c925ef8](https://github.com/rubix-studios-pty-ltd/payload-dub/commit/c925ef88bc790da0d32678b64f09165bce26f967))
+
+## [2.0.11](https://github.com/rubix-studios-pty-ltd/payload-dub/compare/v2.0.10...v2.0.11) (2026-11-21)
+
+### Bug Fixes
+
+* release ([d5339dd](https://github.com/rubix-studios-pty-ltd/payload-dub/commit/d5339dd83baf4abfa5e7a39660068ece7e1d964a))
+
+## [2.0.11](https://github.com/rubix-studios-pty-ltd/payload-dub/compare/v2.0.10...v2.0.11) (2026-11-21)
+
+### Bug Fixes
+
+* release ([d5339dd](https://github.com/rubix-studios-pty-ltd/payload-dub/commit/d5339dd83baf4abfa5e7a39660068ece7e1d964a))
+
+## [2.0.10](https://github.com/rubix-studios-pty-ltd/payload-dub/compare/v2.0.9...v2.0.10) (2026-11-17)
+
+### Bug Fixes
+
+* lookup on links instead of tags regression ([628dd02](https://github.com/rubix-studios-pty-ltd/payload-dub/commit/628dd024ffa67ea267f95af4a1e73de776230bf0))
+
+## [2.0.9](https://github.com/rubix-studios-pty-ltd/payload-dub/compare/v2.0.8...v2.0.9) (2026-11-14)
+
+
+### Bug Fixes
+
+* **dep:** update minimum payload ([cb4a512](https://github.com/rubix-studios-pty-ltd/payload-dub/commit/cb4a512227c1b71d06179162814b763346d0d886))
+
+## [2.0.8](https://github.com/rubix-studios-pty-ltd/payload-dub/compare/v2.0.7...v2.0.8) (2026-11-12)
+
+
+### Bug Fixes
+
+* **sec:** node image update upstream ([e959c02](https://github.com/rubix-studios-pty-ltd/payload-dub/commit/e959c021271216c61136bba27c95cf69de5f47f2))
+* **security:** node release version ([6e48ed9](https://github.com/rubix-studios-pty-ltd/payload-dub/commit/6e48ed9b680c0cf183f07c0a7eb7007ff8a29cad))
+
+## [2.0.7](https://github.com/rubix-studios-pty-ltd/payload-dub/compare/v2.0.6...v2.0.7) (2026-11-11)
+
+
+### Bug Fixes
+
+* **sec:** node security update ([683767b](https://github.com/rubix-studios-pty-ltd/payload-dub/commit/683767bc74b599d2cfc3aafc3c5c22bf5adef71d))
+
+## [2.0.6](https://github.com/rubix-studios-pty-ltd/payload-dub/compare/v2.0.5...v2.0.6) (2026-11-04)
+
+
+### Bug Fixes
+
+* **sec:** bump mini payload ([21145f8](https://github.com/rubix-studios-pty-ltd/payload-dub/commit/21145f8754ee23806d32ad35c4bb30f1815744ee))
+
+## [2.0.5](https://github.com/rubix-studios-pty-ltd/payload-dub/compare/v2.0.4...v2.0.5) (2026-11-02)
+
+
+### Bug Fixes
+
+* **deps:** update @payloadcms/ui and payload ([5c3517a](https://github.com/rubix-studios-pty-ltd/payload-dub/commit/5c3517a4e6cb56a3f2d176762ec5672648279456))
+* **payload:** 4.0.0-beta.5 ([76d0167](https://github.com/rubix-studios-pty-ltd/payload-dub/commit/76d0167d9e8bb4d1b151a471857a635cccebd95a))
+
+## [2.0.4](https://github.com/rubix-studios-pty-ltd/payload-dub/compare/v2.0.3...v2.0.4) (2026-10-23)
+
+
+### Bug Fixes
+
+* version draft. ([d82898d](https://github.com/rubix-studios-pty-ltd/payload-dub/commit/d82898dee6dfef25c323c5c3d299e71190dd5a84))
+
+## [2.0.3](https://github.com/rubix-studios-pty-ltd/payload-dub/compare/v2.0.2...v2.0.3) (2026-10-23)
+
+
+### Bug Fixes
+
+* release ([0e46150](https://github.com/rubix-studios-pty-ltd/payload-dub/commit/0e4615080686327403ea40f896306242506760b0))
+* **sec:** Node - CVE-2026-111497 ([7a630c5](https://github.com/rubix-studios-pty-ltd/payload-dub/commit/7a630c5bf1c03470900c0c0366e844b9a59086fa))
+
+## [2.0.2](https://github.com/rubix-studios-pty-ltd/payload-dub/compare/v2.0.1...v2.0.2) (2026-10-18)
+
+
+### Bug Fixes
+
+* **readme:** update environment variable for Dub base URL ([031fb22](https://github.com/rubix-studios-pty-ltd/payload-dub/commit/031fb22f02e720e6a14ca745667491e7a962775c))
+
+## [2.0.1](https://github.com/rubix-studios-pty-ltd/payload-dub/compare/v2.0.0...v2.0.1) (2026-10-11)
+
+
+### Bug Fixes
+
+* self hosting optional overrides ([e78e608](https://github.com/rubix-studios-pty-ltd/payload-dub/commit/e78e608854c56d74ca3f5592175d4de105682acc))
+
+# [2.0.0](https://github.com/rubix-studios-pty-ltd/payload-dub/compare/v1.9.1...v2.0.0) (2026-10-10)
+
+
+### Features
+
+* support Payload CMS v4 ([598af8f](https://github.com/rubix-studios-pty-ltd/payload-dub/commit/598af8f0630387231030696ecd83f472211f59db))
+
+
+### BREAKING CHANGES
+
+* Payload CMS v3 is no longer supported on the main branch.
+
+## [1.9.1](https://github.com/rubix-studios-pty-ltd/payload-dub/compare/v1.9.0...v1.9.1) (2026-10-10)
+
+
+### Bug Fixes
+
+* **release:** retry GitHub release ([2556ca5](https://github.com/rubix-studios-pty-ltd/payload-dub/commit/2556ca572603e391d6ef9ac6deaddb1329d9c6a7))
+
+# [1.9.0](https://github.com/rubix-studios-pty-ltd/payload-dub/compare/v1.8.6...v1.9.0) (2026-10-10)
+
+
+### Features
+
+* add dubAnalytics configuration and access control to Payload CMS ([563bdd9](https://github.com/rubix-studios-pty-ltd/payload-dub/commit/563bdd90eef6035dc80fd1d477023263fb46a794))
+* add Payload CMS v4 compatibility and refactor plugin internals ([8bf62de](https://github.com/rubix-studios-pty-ltd/payload-dub/commit/8bf62dea32cf4d640740a6f1ea8d2ac9df31e3d4))
+* marketing analytics Payload CMS v4 ([4be0c5f](https://github.com/rubix-studios-pty-ltd/payload-dub/commit/4be0c5f4afb4a4513c7ccd44d06f30dc4eaea769))
+
 ## [1.8.6](https://github.com/rubix-studios-pty-ltd/payload-dub/compare/v1.8.5...v1.8.6) (2026-09-18)
 
 ### Bug Fixes
