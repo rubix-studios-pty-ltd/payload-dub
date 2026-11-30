@@ -67,6 +67,8 @@ export type DubConfig = {
     overrides?: Partial<GlobalConfig>
   }
   isPro?: boolean
+  onDelete?: 'retain' | 'delete'
+  onUnpublish?: 'retain' | 'delete'
   siteUrl: string
   tenantId?: string
 }

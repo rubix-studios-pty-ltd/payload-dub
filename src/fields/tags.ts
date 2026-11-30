@@ -8,8 +8,8 @@ export function getTags(): Field[] {
       name: 'tagID',
       type: 'text',
       access: {
-        read: () => true,
-        update: () => true,
+        create: () => false,
+        update: () => false,
       },
       admin: {
         readOnly: true,

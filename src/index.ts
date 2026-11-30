@@ -7,7 +7,9 @@ import { getAnalytics } from './globals/analytics.js'
 import { createSingle } from './hooks/createSingle.js'
 import { manageLinks } from './hooks/manageLinks.js'
 import { manageTags } from './hooks/manageTags.js'
+import { removeLinks } from './hooks/removeLinks.js'
 import { type DubConfig } from './types.js'
+import { adminAccess } from './utils/access.js'
 
 export const payloadDub =
   (pluginConfig: DubConfig): Plugin =>
@@ -30,12 +32,30 @@ export const payloadDub =
       ),
     ]
 
+    const existingSlugs = new Set((incomingConfig.collections ?? []).map(({ slug }) => slug))
+
+    if (linksSlug === tagsSlug || existingSlugs.has(linksSlug) || existingSlugs.has(tagsSlug)) {
+      throw new Error(
+        'Dub collection slugs must be distinct and must not conflict with existing collections'
+      )
+    }
+
+    for (const source of sources) {
+      if (!existingSlugs.has(source)) {
+        throw new Error(`Unknown Dub source collection: ${source}`)
+      }
+    }
+
     const dub = new Dub({
       token: pluginConfig.dubApiKey,
       serverURL: pluginConfig.baseUrl,
     })
 
-    const linkHooks = manageLinks(dub, tagsSlug)
+    const linkHooks = manageLinks(dub, tagsSlug, {
+      domain: pluginConfig.domain,
+      tenantId: pluginConfig.tenantId,
+    })
+
     const tagHooks = manageTags(dub)
 
     const linksFields = getLinks({ sources, tagsSlug })
@@ -45,8 +65,10 @@ export const payloadDub =
       ...linksOverride,
       slug: linksSlug,
       access: {
-        read: () => true,
-        update: () => true,
+        create: adminAccess,
+        delete: adminAccess,
+        read: adminAccess,
+        update: adminAccess,
         ...linksOverride?.access,
       },
       admin: {
@@ -73,8 +95,10 @@ export const payloadDub =
       ...tagsOverride,
       slug: tagsSlug,
       access: {
-        read: () => true,
-        update: () => true,
+        create: adminAccess,
+        delete: adminAccess,
+        read: adminAccess,
+        update: adminAccess,
         ...tagsOverride?.access,
       },
       admin: {
@@ -114,6 +138,10 @@ export const payloadDub =
         fields.push({
           name: 'dubLink',
           type: 'text',
+          access: {
+            create: () => false,
+            update: () => false,
+          },
           admin: {
             position: 'sidebar',
             readOnly: true,
@@ -184,6 +212,19 @@ export const payloadDub =
         fields,
         hooks: {
           ...collection.hooks,
+          afterDelete: [
+            ...(collection.hooks?.afterDelete || []),
+            ...(pluginConfig.onDelete === 'retain'
+              ? []
+              : [
+                  removeLinks({
+                    dub,
+                    linksSlug,
+                    originalSlug: collection.slug,
+                    tenantId: pluginConfig.tenantId,
+                  }),
+                ]),
+          ],
           afterChange: [
             ...(collection.hooks?.afterChange || []),
             createSingle({
@@ -192,6 +233,7 @@ export const payloadDub =
               dub,
               isPro: pluginConfig.isPro,
               linksSlug,
+              onUnpublish: pluginConfig.onUnpublish,
               originalSlug: collection.slug,
               siteUrl: pluginConfig.siteUrl,
               tagsSlug,

@@ -1,8 +1,11 @@
 import { type Dub } from 'dub'
 
+import { normalizeTenant } from '../../../utils/tenant.js'
 import { LOOKUP_BATCH, LOOKUP_LIMIT, PAGE_LIMIT, PAGE_SIZE } from '../constants.js'
 import { type Link, type LocalLink } from '../types.js'
 import { emptyTotals, linkKey, number, urlKey, urlParam } from '../utils.js'
+
+const externalKey = (id: string) => (id && !id.startsWith('ext_') ? `ext_${id}` : id)
 
 type RemoteLink = Awaited<ReturnType<Dub['links']['get']>>
 
@@ -58,17 +61,13 @@ export async function remoteLinks(dub: Dub, locals: LocalLink[], tenantId?: stri
   const matches = new Map<string, Link>()
   const warnings: string[] = []
 
-  const normalizedTenantId = tenantId
-    ? tenantId.startsWith('user_')
-      ? tenantId
-      : `user_${tenantId}`
-    : undefined
+  const normalizedId = normalizeTenant(tenantId)
 
   let complete = true
 
   if (locals.length > LOOKUP_LIMIT) {
     const byExternalId = new Map(
-      locals.filter((link) => link.externalId).map((link) => [link.externalId, link])
+      locals.filter((link) => link.externalId).map((link) => [externalKey(link.externalId), link])
     )
 
     const byShortLink = new Map(
@@ -79,7 +78,7 @@ export async function remoteLinks(dub: Dub, locals: LocalLink[], tenantId?: stri
       const pages = await dub.links.list({
         pageSize: PAGE_SIZE,
         showArchived: true,
-        ...(normalizedTenantId ? { tenantId: normalizedTenantId } : {}),
+        ...(normalizedId ? { tenantId: normalizedId } : {}),
       })
 
       let page = 0
@@ -89,9 +88,16 @@ export async function remoteLinks(dub: Dub, locals: LocalLink[], tenantId?: stri
 
         for (const remote of response.result) {
           const local =
-            byExternalId.get(remote.externalId || '') || byShortLink.get(urlKey(remote.shortLink))
+            byExternalId.get(externalKey(remote.externalId || '')) ||
+            byShortLink.get(urlKey(remote.shortLink))
 
-          if (local && remote.id) {
+          if (
+            local &&
+            remote.id &&
+            (!normalizedId || remote.tenantId === normalizedId) &&
+            (!local.externalId ||
+              externalKey(remote.externalId || '') === externalKey(local.externalId))
+          ) {
             matches.set(local.id, mapLink(remote, local))
           }
         }
@@ -118,9 +124,14 @@ export async function remoteLinks(dub: Dub, locals: LocalLink[], tenantId?: stri
     )
 
     for (const { local, remote } of results) {
-      if (!remote?.id) continue
+      if (
+        !remote?.id ||
+        (local.externalId && externalKey(remote.externalId || '') !== externalKey(local.externalId))
+      ) {
+        continue
+      }
 
-      if (normalizedTenantId && remote.tenantId !== normalizedTenantId) {
+      if (normalizedId && remote.tenantId !== normalizedId) {
         continue
       }
 

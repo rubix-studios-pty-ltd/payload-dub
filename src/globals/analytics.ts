@@ -1,5 +1,7 @@
 import { type CollectionSlug, type GlobalConfig } from 'payload'
 
+import { adminAccess } from '../utils/access.js'
+
 type Props = {
   baseUrl?: string
   dubApiKey: string
@@ -22,7 +24,7 @@ export function getAnalytics({
     slug: overrides?.slug || 'dubAnalytics',
     label: overrides?.label || 'Analytics',
     access: {
-      read: ({ req }) => Boolean(req.user && req.user.collection === req.payload.config.admin.user),
+      read: adminAccess,
       update: () => false,
       ...overrides?.access,
     },
