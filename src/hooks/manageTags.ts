@@ -1,7 +1,8 @@
-import { type CollectionAfterDeleteHook, type CollectionBeforeChangeHook } from 'payload'
+import { type CollectionBeforeChangeHook, type CollectionBeforeDeleteHook } from 'payload'
 import { type Dub } from 'dub'
 
 import { type DubTagColor } from '../types.js'
+import { isNotFound } from '../utils/sync.js'
 
 export const manageTags = (dub: Dub) => {
   const beforeChange: CollectionBeforeChangeHook = async ({
@@ -48,35 +49,29 @@ export const manageTags = (dub: Dub) => {
         msg: 'Failed to create or update Dub tag',
       })
 
-      return data
+      throw new Error('Failed to synchronize Dub tag')
     }
   }
 
-  const afterDelete: CollectionAfterDeleteHook = async ({ context, doc, req: { payload } }) => {
-    if (context?.skipDubHook || !doc?.tagID) {
-      return doc
-    }
+  const beforeDelete: CollectionBeforeDeleteHook = async ({ context, collection, id, req }) => {
+    if (context?.skipDubHook) return
+
+    const doc = await req.payload.findByID({
+      collection: collection.slug,
+      id,
+      depth: 0,
+      overrideAccess: true,
+      req,
+    })
+
+    if (!doc.tagID) return
 
     try {
       await dub.tags.delete(doc.tagID)
     } catch (error) {
-      if (
-        typeof error === 'object' &&
-        error !== null &&
-        'statusCode' in error &&
-        error.statusCode === 404
-      ) {
-        return doc
-      }
-
-      payload.logger.error({
-        err: error,
-        msg: 'Failed to delete Dub tag',
-      })
+      if (!isNotFound(error)) throw error
     }
-
-    return doc
   }
 
-  return { afterDelete, beforeChange }
+  return { beforeDelete, beforeChange }
 }

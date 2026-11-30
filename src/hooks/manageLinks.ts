@@ -1,142 +1,116 @@
 import {
-  type CollectionAfterDeleteHook,
   type CollectionBeforeChangeHook,
+  type CollectionBeforeDeleteHook,
   type CollectionSlug,
 } from 'payload'
 import { type Dub } from 'dub'
 
-import { type DubUpdate } from '../types.js'
-import { getLink } from '../utils/getLink.js'
-import { assertTenant, normalizeTenant } from '../utils/tenant.js'
+import { externalID, getSource } from '../utils/source.js'
+import {
+  deleteRemote,
+  failed,
+  pending,
+  remoteTags,
+  synced,
+  syncRemote,
+  tagIDs,
+} from '../utils/sync.js'
+
+type Options = {
+  domain?: string
+  tenantId?: string
+  namespace?: string
+  folders?: Record<string, string>
+}
 
 export const manageLinks = (
   dub: Dub,
   tagsSlug: CollectionSlug = 'dubTags',
-  { domain, tenantId }: { domain?: string; tenantId?: string } = {}
+  { domain, tenantId, namespace, folders = {} }: Options = {}
 ) => {
   const beforeChange: CollectionBeforeChangeHook = async ({ context, data, originalDoc, req }) => {
-    if (context?.skipDubHook) {
+    if (context?.skipDubHook) return data
+
+    if (originalDoc?.pendingOperation === 'delete') {
+      throw new Error('This Dub link is pending deletion. Retry deletion instead.')
+    }
+    if (!originalDoc) return data
+
+    const url = originalDoc.syncUrl || originalDoc.url
+
+    if (!url) {
+      if (context?.retryDubLink) {
+        throw new Error('No destination URL available. Save the source document first.')
+      }
       return data
     }
 
-    const externalId = data.externalId || originalDoc?.externalId
+    if (!context?.retryDubLink && data.dubTags === undefined) return data
 
-    if (!externalId) {
-      return data
+    const source = getSource(originalDoc.source)
+    if (!source) throw new Error('Invalid Dub source relationship')
+
+    const externalId = externalID({
+      existing: originalDoc.externalId,
+      namespace,
+      collection: source.collection,
+      id: source.id,
+      slug: source.collection,
+      linkID: originalDoc.id,
+    })
+    const ids = tagIDs(data.dubTags !== undefined ? data.dubTags : originalDoc.dubTags)
+    const action = originalDoc.shortLink ? 'update' : 'create'
+    const state = {
+      ...data,
+      ...pending(action, originalDoc.syncAttempts),
+      externalId,
+      syncUrl: url,
+      dubTags: ids,
     }
-
-    const { payload } = req
 
     try {
-      const existing = await getLink(dub, originalDoc?.externalId || externalId)
-
-      if (existing) assertTenant(existing, tenantId)
-
-      const syncTags = data.dubTags !== undefined || !existing
-      const tags = data.dubTags !== undefined ? data.dubTags : originalDoc?.dubTags
-
-      const payloadTagIds = [
-        ...new Set(
-          syncTags && Array.isArray(tags)
-            ? tags
-                .map((tag) => (typeof tag === 'object' && tag !== null ? tag.id : tag))
-                .filter(
-                  (id): id is string | number => typeof id === 'string' || typeof id === 'number'
-                )
-            : []
-        ),
-      ]
-
-      const query = payloadTagIds.length
-        ? await payload.find({
-            collection: tagsSlug,
-            depth: 0,
-            limit: payloadTagIds.length,
-            overrideAccess: true,
-            req,
-            where: { id: { in: payloadTagIds } },
-          })
-        : null
-
-      const dubTagIds = [
-        ...new Set(
-          query?.docs
-            .map((tag) => tag.tagID)
-            .filter((id): id is string => typeof id === 'string' && id.length > 0) ?? []
-        ),
-      ]
-
-      const updateData: DubUpdate = {
+      const tags = await remoteTags(req, tagsSlug, ids)
+      const remote = await syncRemote({
+        dub,
         externalId,
-        ...(data.url !== undefined ? { url: data.url } : {}),
-        ...(syncTags ? { tagIds: dubTagIds } : {}),
-      }
-
-      if (existing) {
-        const updated = await dub.links.update(existing.id, updateData)
-
-        return {
-          ...data,
-          shortLink: updated.shortLink,
-          url: updated.url,
-        }
-      }
-
-      const url = data.url ?? originalDoc?.url
-
-      if (!url) {
-        payload.logger.warn({
-          msg: `Missing URL for Dub shortlink creation (${externalId})`,
-        })
-
-        return data
-      }
-
-      const tid = normalizeTenant(tenantId)
-      const created = await dub.links.create({
-        externalId,
-        tagIds: dubTagIds,
         url,
-        ...(domain ? { domain } : {}),
-        ...(tid ? { tenantId: tid } : {}),
+        tags,
+        domain,
+        tenantId,
+        folder: Object.hasOwn(folders, source.collection) ? folders[source.collection] : undefined,
       })
 
-      return {
-        ...data,
-        shortLink: created.shortLink,
-        url: created.url,
-      }
+      return { ...state, ...synced(), shortLink: remote.shortLink, url: remote.url }
     } catch (error) {
-      payload.logger.error({
-        err: error,
-        msg: 'Failed to create or update Dub shortlink',
-      })
-
-      return data
+      req.payload.logger.error({ err: error, msg: 'Failed to synchronize Dub shortlink' })
+      return { ...state, ...failed(action) }
     }
   }
 
-  const afterDelete: CollectionAfterDeleteHook = async ({ context, doc, req: { payload } }) => {
-    if (context?.skipDubHook || !doc?.externalId) {
-      return doc
+  const beforeDelete: CollectionBeforeDeleteHook = async ({ context, collection, id, req }) => {
+    if (context?.skipDubHook) return
+
+    const doc = await req.payload.findByID({
+      collection: collection.slug,
+      id,
+      depth: 0,
+      overrideAccess: true,
+      req,
+    })
+
+    if (context?.retryDubDelete && doc.pendingOperation !== 'delete') {
+      throw new Error('Dub link is no longer pending deletion')
     }
 
-    try {
-      const existing = await getLink(dub, doc.externalId)
-
-      if (existing) {
-        assertTenant(existing, tenantId)
-        await dub.links.delete(existing.id)
-      }
-    } catch (error) {
-      payload.logger.error({
-        err: error,
-        msg: 'Failed to delete Dub shortlink',
-      })
-    }
-
-    return doc
+    await deleteRemote(
+      dub,
+      {
+        externalId: doc.externalId,
+        shortLink: doc.shortLink,
+      },
+      tenantId
+    )
   }
 
-  return { afterDelete, beforeChange }
+  return { beforeDelete, beforeChange }
 }

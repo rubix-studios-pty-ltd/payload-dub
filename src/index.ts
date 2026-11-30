@@ -1,6 +1,7 @@
 import { type CollectionConfig, type CollectionSlug, type Field, type Plugin } from 'payload'
 import { Dub } from 'dub'
 
+import { retryLink } from './endpoints/retryLink.js'
 import { getLinks } from './fields/links.js'
 import { getTags } from './fields/tags.js'
 import { getAnalytics } from './globals/analytics.js'
@@ -10,6 +11,8 @@ import { manageTags } from './hooks/manageTags.js'
 import { removeLinks } from './hooks/removeLinks.js'
 import { type DubConfig } from './types.js'
 import { adminAccess } from './utils/access.js'
+import { backfillSources } from './utils/backfill.js'
+import { setSourceKey } from './utils/source.js'
 
 export const payloadDub =
   (pluginConfig: DubConfig): Plugin =>
@@ -46,6 +49,23 @@ export const payloadDub =
       }
     }
 
+    if (
+      pluginConfig.namespace !== undefined &&
+      !/^[a-zA-Z0-9_-]{1,48}$/.test(pluginConfig.namespace)
+    ) {
+      throw new Error('Dub namespace must contain 1 to 48 letters, digits, underscores or hyphens')
+    }
+
+    const folders = Object.fromEntries(
+      pluginConfig.isPro
+        ? enabled.map((entry) =>
+            typeof entry === 'string'
+              ? [entry, entry]
+              : [entry.docs, entry.slugOverride || entry.docs]
+          )
+        : []
+    )
+
     const dub = new Dub({
       token: pluginConfig.dubApiKey,
       serverURL: pluginConfig.baseUrl,
@@ -54,11 +74,18 @@ export const payloadDub =
     const linkHooks = manageLinks(dub, tagsSlug, {
       domain: pluginConfig.domain,
       tenantId: pluginConfig.tenantId,
+      namespace: pluginConfig.namespace,
+      folders,
     })
 
     const tagHooks = manageTags(dub)
 
-    const linksFields = getLinks({ sources, tagsSlug })
+    const linksFields = getLinks({
+      sources,
+      tagsSlug,
+      uniqueSources: pluginConfig.uniqueSources,
+    })
+
     const tagsFields = getTags()
 
     const dubLinks: CollectionConfig = {
@@ -79,9 +106,11 @@ export const payloadDub =
       fields: linksOverride?.fields
         ? linksOverride.fields({ defaultFields: linksFields })
         : linksFields,
+      endpoints: [...(linksOverride?.endpoints || []), retryLink(linksSlug)],
       hooks: {
         ...linksOverride?.hooks,
-        afterDelete: [...(linksOverride?.hooks?.afterDelete || []), linkHooks.afterDelete],
+        beforeValidate: [...(linksOverride?.hooks?.beforeValidate || []), setSourceKey],
+        beforeDelete: [...(linksOverride?.hooks?.beforeDelete || []), linkHooks.beforeDelete],
         beforeChange: [...(linksOverride?.hooks?.beforeChange || []), linkHooks.beforeChange],
       },
       labels: {
@@ -111,7 +140,7 @@ export const payloadDub =
         : tagsFields,
       hooks: {
         ...tagsOverride?.hooks,
-        afterDelete: [...(tagsOverride?.hooks?.afterDelete || []), tagHooks.afterDelete],
+        beforeDelete: [...(tagsOverride?.hooks?.beforeDelete || []), tagHooks.beforeDelete],
         beforeChange: [...(tagsOverride?.hooks?.beforeChange || []), tagHooks.beforeChange],
       },
       labels: {
@@ -233,6 +262,7 @@ export const payloadDub =
               dub,
               isPro: pluginConfig.isPro,
               linksSlug,
+              namespace: pluginConfig.namespace,
               onUnpublish: pluginConfig.onUnpublish,
               originalSlug: collection.slug,
               siteUrl: pluginConfig.siteUrl,
@@ -257,5 +287,12 @@ export const payloadDub =
       ...incomingConfig,
       collections: [...collections, dubLinks, dubTags],
       globals: [...(incomingConfig.globals || []), analytics],
+      onInit: async (payload) => {
+        if (pluginConfig.autoBackfill !== false) {
+          await backfillSources(payload, linksSlug)
+        }
+
+        await incomingConfig.onInit?.(payload)
+      },
     }
   }

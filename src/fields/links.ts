@@ -3,10 +3,72 @@ import { type CollectionSlug, type Field } from 'payload'
 type Props = {
   sources: CollectionSlug[]
   tagsSlug: CollectionSlug
+  uniqueSources?: boolean
 }
 
-export function getLinks({ sources, tagsSlug }: Props): Field[] {
+export function getLinks({ sources, tagsSlug, uniqueSources = true }: Props): Field[] {
+  const protectedAccess = {
+    create: () => false,
+    update: () => false,
+  }
+
+  const readOnly = { readOnly: true }
+
   return [
+    {
+      name: 'sourceKey',
+      type: 'text',
+      unique: uniqueSources,
+      index: true,
+      access: protectedAccess,
+      admin: {
+        ...readOnly,
+        hidden: true,
+      },
+    },
+    {
+      name: 'syncStatus',
+      type: 'select',
+      options: ['pending', 'synced', 'failed'],
+      access: protectedAccess,
+      admin: readOnly,
+      index: true,
+    },
+    {
+      name: 'pendingOperation',
+      type: 'select',
+      options: ['create', 'update', 'delete'],
+      access: protectedAccess,
+      admin: readOnly,
+    },
+    {
+      name: 'syncError',
+      type: 'text',
+      access: protectedAccess,
+      admin: readOnly,
+    },
+    {
+      name: 'lastSyncedAt',
+      type: 'date',
+      access: protectedAccess,
+      admin: readOnly,
+    },
+    {
+      name: 'syncAttempts',
+      type: 'number',
+      min: 0,
+      access: protectedAccess,
+      admin: readOnly,
+    },
+    {
+      name: 'syncUrl',
+      type: 'text',
+      access: protectedAccess,
+      admin: {
+        ...readOnly,
+        hidden: true,
+      },
+    },
     {
       name: 'externalId',
       type: 'text',
