@@ -7,8 +7,13 @@ import { type Dub } from 'dub'
 
 import { type DubUpdate } from '../types.js'
 import { getLink } from '../utils/getLink.js'
+import { assertTenant, normalizeTenant } from '../utils/tenant.js'
 
-export const manageLinks = (dub: Dub, tagsSlug: CollectionSlug = 'dubTags') => {
+export const manageLinks = (
+  dub: Dub,
+  tagsSlug: CollectionSlug = 'dubTags',
+  { domain, tenantId }: { domain?: string; tenantId?: string } = {}
+) => {
   const beforeChange: CollectionBeforeChangeHook = async ({ context, data, originalDoc, req }) => {
     if (context?.skipDubHook) {
       return data
@@ -24,6 +29,8 @@ export const manageLinks = (dub: Dub, tagsSlug: CollectionSlug = 'dubTags') => {
 
     try {
       const existing = await getLink(dub, originalDoc?.externalId || externalId)
+
+      if (existing) assertTenant(existing, tenantId)
 
       const syncTags = data.dubTags !== undefined || !existing
       const tags = data.dubTags !== undefined ? data.dubTags : originalDoc?.dubTags
@@ -71,6 +78,7 @@ export const manageLinks = (dub: Dub, tagsSlug: CollectionSlug = 'dubTags') => {
         return {
           ...data,
           shortLink: updated.shortLink,
+          url: updated.url,
         }
       }
 
@@ -84,15 +92,19 @@ export const manageLinks = (dub: Dub, tagsSlug: CollectionSlug = 'dubTags') => {
         return data
       }
 
+      const tid = normalizeTenant(tenantId)
       const created = await dub.links.create({
         externalId,
         tagIds: dubTagIds,
         url,
+        ...(domain ? { domain } : {}),
+        ...(tid ? { tenantId: tid } : {}),
       })
 
       return {
         ...data,
         shortLink: created.shortLink,
+        url: created.url,
       }
     } catch (error) {
       payload.logger.error({
@@ -113,6 +125,7 @@ export const manageLinks = (dub: Dub, tagsSlug: CollectionSlug = 'dubTags') => {
       const existing = await getLink(dub, doc.externalId)
 
       if (existing) {
+        assertTenant(existing, tenantId)
         await dub.links.delete(existing.id)
       }
     } catch (error) {

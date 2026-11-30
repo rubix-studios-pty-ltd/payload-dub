@@ -4,12 +4,15 @@ import { type Dub } from 'dub'
 import { type DubTags, type DubTypes } from '../types.js'
 import { getLink } from '../utils/getLink.js'
 import { matches } from '../utils/matches.js'
+import { assertTenant, normalizeTenant } from '../utils/tenant.js'
+import { deleteLinks } from './removeLinks.js'
 
 type Props = {
   domain?: string
   dub: Dub
   isPro?: boolean
   linksSlug?: CollectionSlug
+  onUnpublish?: 'retain' | 'delete'
   originalSlug: string
   siteUrl: string
   slug: string
@@ -24,6 +27,7 @@ export const createSingle =
     dub,
     isPro = false,
     linksSlug = 'dubLinks',
+    onUnpublish = 'retain',
     originalSlug,
     siteUrl,
     tagsSlug = 'dubTags',
@@ -32,17 +36,47 @@ export const createSingle =
   async ({ collection, context, doc, operation, req }) => {
     const drafts = Boolean(collection.versions?.drafts)
 
-    if (
-      context?.skipDubHook ||
-      !['create', 'update'].includes(operation) ||
-      (drafts && doc._status !== 'published')
-    ) {
+    if (context?.skipDubHook || !['create', 'update'].includes(operation)) {
       return doc
     }
 
     const { payload } = req
 
     try {
+      if (drafts && doc._status !== 'published') {
+        if (onUnpublish === 'delete') {
+          const published = await payload.findByID({
+            collection: originalSlug as CollectionSlug,
+            id: doc.id,
+            depth: 0,
+            draft: false,
+            disableErrors: true,
+            overrideAccess: true,
+            req,
+          })
+
+          if (published?._status !== 'published') {
+            await deleteLinks({
+              dub,
+              linksSlug,
+              originalSlug,
+              tenantId,
+              req,
+              id: doc.id,
+            })
+          }
+        }
+
+        return doc
+      }
+
+      if (typeof doc.slug !== 'string' || !doc.slug.trim()) {
+        payload.logger.warn({ msg: `Missing slug for Dub source ${originalSlug}/${doc.id}` })
+        return doc
+      }
+
+      const url = `${siteUrl.replace(/\/+$/, '')}/${slug}/${doc.slug}`
+
       const lookup = await payload.find({
         collection: linksSlug,
         depth: 0,
@@ -111,15 +145,23 @@ export const createSingle =
         ? link.externalId
         : `ext_${link.externalId || `${slug}_${link.id}`}`
 
-      const tid = tenantId
-        ? tenantId.startsWith('user_')
-          ? tenantId
-          : `user_${tenantId}`
-        : undefined
+      const tid = normalizeTenant(tenantId)
 
-      const url = `${siteUrl.replace(/\/$/, '')}/${slug}/${doc.slug}`
+      if (link.externalId !== externalId) {
+        await payload.update({
+          id: link.id,
+          collection: linksSlug,
+          context: { ...context, skipDubHook: true },
+          data: { externalId },
+          depth: 0,
+          overrideAccess: true,
+          req,
+        })
+      }
 
       const existing = await getLink(dub, externalId)
+
+      if (existing) assertTenant(existing, tenantId)
 
       let folderId: string | undefined
 
@@ -165,17 +207,19 @@ export const createSingle =
       const requiresSync =
         link.externalId !== externalId ||
         link.shortLink !== updated.shortLink ||
+        link.url !== updated.url ||
         !matches(currentPayloadTagIds, payloadTagIds)
 
       if (requiresSync) {
         await payload.update({
           id: link.id,
-          collection: 'dubLinks',
+          collection: linksSlug,
           context: { ...context, skipDubHook: true },
           data: {
             dubTags: payloadTagIds,
             externalId,
             shortLink: updated.shortLink,
+            url: updated.url,
           },
           depth: 0,
           overrideAccess: true,

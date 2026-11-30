@@ -10,6 +10,10 @@ export function getLinks({ sources, tagsSlug }: Props): Field[] {
     {
       name: 'externalId',
       type: 'text',
+      access: {
+        create: () => false,
+        update: () => false,
+      },
       admin: {
         readOnly: true,
       },
@@ -18,10 +22,25 @@ export function getLinks({ sources, tagsSlug }: Props): Field[] {
     {
       name: 'shortLink',
       type: 'text',
+      access: {
+        create: () => false,
+        update: () => false,
+      },
       admin: {
         readOnly: true,
       },
       unique: true,
+    },
+    {
+      name: 'url',
+      type: 'text',
+      admin: {
+        readOnly: true,
+      },
+      access: {
+        create: () => false,
+        update: () => false,
+      },
     },
     {
       name: 'dubTags',
@@ -32,6 +51,9 @@ export function getLinks({ sources, tagsSlug }: Props): Field[] {
     {
       name: 'source',
       type: 'relationship',
+      access: {
+        update: () => false,
+      },
       relationTo: sources,
       required: true,
     },
