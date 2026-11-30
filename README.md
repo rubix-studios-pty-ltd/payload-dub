@@ -29,7 +29,7 @@ Install the release matching your Payload version. The `latest` tag targets Payl
 pnpm add @rubixstudios/payload-dub
 ```
 
-```typescript
+```tsx
 // payload.config.ts
 import { buildConfig } from 'payload/config'
 import { payloadDub } from '@rubixstudios/payload-dub'
