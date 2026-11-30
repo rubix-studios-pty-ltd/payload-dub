@@ -5,6 +5,7 @@ import { type DubTags, type DubTypes } from '../types.js'
 import { getLink } from '../utils/getLink.js'
 import { matches } from '../utils/matches.js'
 import { assertTenant, normalizeTenant } from '../utils/tenant.js'
+import { trimSlash } from '../utils/trimSlash.js'
 import { deleteLinks } from './removeLinks.js'
 
 type Props = {
@@ -75,7 +76,7 @@ export const createSingle =
         return doc
       }
 
-      const url = `${siteUrl.replace(/\/+$/, '')}/${slug}/${doc.slug}`
+      const url = `${trimSlash(siteUrl)}/${slug}/${doc.slug}`
 
       const lookup = await payload.find({
         collection: linksSlug,
