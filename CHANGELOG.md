@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+# [3.1.0](https://github.com/rubix-studios-pty-ltd/payload-dub/compare/v3.0.0...v3.1.0) (2026-12-01)
+
+### Features
+
+* **hooks:** add trimSlash utility to clean siteUrl ([bd8e141](https://github.com/rubix-studios-pty-ltd/payload-dub/commit/bd8e141ab192a6edd25a358be564911f8a130050))
+* **links:** add unique source key and sync status fields ([7b28b36](https://github.com/rubix-studios-pty-ltd/payload-dub/commit/7b28b3635b5730d95e31ee415b21472a49bb9eb6))
+
 # [3.0.0](https://github.com/rubix-studios-pty-ltd/payload-dub/compare/v2.0.13...v3.0.0) (2026-11-30)
 
 * fix!: secure Dub access and shortlink lifecycle management ([866f202](https://github.com/rubix-studios-pty-ltd/payload-dub/commit/866f202e3de2e45d0aad6b57556846098ae56cd0))
