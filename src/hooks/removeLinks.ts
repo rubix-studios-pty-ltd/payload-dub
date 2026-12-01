@@ -1,8 +1,8 @@
 import { type CollectionAfterDeleteHook, type CollectionSlug, type PayloadRequest } from 'payload'
 import { type Dub } from 'dub'
 
-import { getLink } from '../utils/getLink.js'
-import { assertTenant } from '../utils/tenant.js'
+import { sourceKey } from '../utils/source.js'
+import { deleteRemote, failed, pending } from '../utils/sync.js'
 
 type Props = {
   dub: Dub
@@ -20,6 +20,7 @@ export async function deleteLinks({
   id,
 }: Props & { req: PayloadRequest; id: string | number }): Promise<void> {
   const { payload } = req
+
   const result = await payload.find({
     collection: linksSlug,
     depth: 0,
@@ -27,36 +28,49 @@ export async function deleteLinks({
     overrideAccess: true,
     req,
     where: {
-      and: [{ 'source.relationTo': { equals: originalSlug } }, { 'source.value': { equals: id } }],
+      or: [
+        { sourceKey: { equals: sourceKey(originalSlug, id) } },
+        {
+          and: [
+            { 'source.relationTo': { equals: originalSlug } },
+            { 'source.value': { equals: id } },
+          ],
+        },
+      ],
     },
   })
 
   for (const link of result.docs) {
+    const options = {
+      collection: linksSlug,
+      id: link.id,
+      context: { skipDubHook: true },
+      overrideAccess: true,
+      req,
+    }
+
+    const state = (data: Record<string, unknown>) =>
+      payload.db.updateOne({ collection: linksSlug, id: link.id, data, req })
+    await state(pending('delete', link.syncAttempts))
+
     try {
-      if (link.externalId) {
-        const existing = await getLink(dub, link.externalId)
-
-        if (existing) {
-          assertTenant(existing, tenantId)
-          await dub.links.delete(existing.id)
-        }
-      } else if (link.shortLink) {
-        throw new Error('Missing Dub external ID for managed shortlink')
-      }
-
-      await payload.delete({
-        collection: linksSlug,
-        id: link.id,
-        context: { skipDubHook: true },
-        overrideAccess: true,
-        req,
-      })
+      await deleteRemote(
+        dub,
+        {
+          externalId: link.externalId,
+          shortLink: link.shortLink,
+        },
+        tenantId
+      )
     } catch (error) {
       payload.logger.error({
         err: error,
         msg: `Failed to remove Dub link ${link.id} for ${originalSlug}/${id}`,
       })
+      await state(failed('delete'))
+      continue
     }
+    await payload.delete(options)
   }
 }
 
@@ -70,8 +84,9 @@ export const removeLinks =
     } catch (error) {
       req.payload.logger.error({
         err: error,
-        msg: `Failed to find Dub links for deleted source ${props.originalSlug}/${doc.id}`,
+        msg: `Failed to persist Dub cleanup for deleted source ${props.originalSlug}/${doc.id}`,
       })
+      throw error
     }
 
     return doc

@@ -52,6 +52,7 @@ type CollectionOverride = Partial<Omit<CollectionConfig, 'fields'>> & {
 }
 
 export type DubConfig = {
+  autoBackfill?: boolean
   baseUrl?: string
   collections?: DubCollection[]
   disabled?: boolean
@@ -66,7 +67,9 @@ export type DubConfig = {
   dubAnalytics?: {
     overrides?: Partial<GlobalConfig>
   }
+  uniqueSources?: boolean
   isPro?: boolean
+  namespace?: string
   onDelete?: 'retain' | 'delete'
   onUnpublish?: 'retain' | 'delete'
   siteUrl: string
