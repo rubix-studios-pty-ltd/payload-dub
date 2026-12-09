@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Bug Fixes
 
-* payload minimum version ([ce04793](https://github.com/rubix-studios-pty-ltd/payload-dub/commit/ce04793a57abec79dd0c9f01e5176102ad1db110))
+- payload minimum version ([ce04793](https://github.com/rubix-studios-pty-ltd/payload-dub/commit/ce04793a57abec79dd0c9f01e5176102ad1db110))
 
 ## [1.8.15](https://github.com/rubix-studios-pty-ltd/payload-dub/compare/v1.8.14...v1.8.15) (2026-11-21)
 
