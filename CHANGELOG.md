@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.1.3](https://github.com/rubix-studios-pty-ltd/payload-dub/compare/v3.1.2...v3.1.3) (2026-12-11)
+
+### Bug Fixes
+
+* trigger deployment ([5eb6910](https://github.com/rubix-studios-pty-ltd/payload-dub/commit/5eb6910ddef70d8a0b7df3f4a70b1a2ad5400820))
+
 ## [3.1.2](https://github.com/rubix-studios-pty-ltd/payload-dub/compare/v3.1.1...v3.1.2) (2026-12-11)
 
 ### Bug Fixes
