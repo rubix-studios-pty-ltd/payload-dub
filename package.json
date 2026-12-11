@@ -98,5 +98,5 @@
     "dub": "^0.75.0",
     "recharts": "^3.11.3"
   },
-  "packageManager": "pnpm@12.28.0"
+  "packageManager": "pnpm@12.29.0"
 }
