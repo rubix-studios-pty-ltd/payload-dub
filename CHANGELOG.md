@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Bug Fixes
 
-* **deps:** update dependencies ([b287a39](https://github.com/rubix-studios-pty-ltd/payload-dub/commit/b287a396aeea6c47267a2d59423a23ecbffc550e))
+- **deps:** update dependencies ([b287a39](https://github.com/rubix-studios-pty-ltd/payload-dub/commit/b287a396aeea6c47267a2d59423a23ecbffc550e))
 
 ## [1.8.16](https://github.com/rubix-studios-pty-ltd/payload-dub/compare/v1.8.15...v1.8.16) (2026-11-24)
 
