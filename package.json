@@ -95,7 +95,7 @@
     }
   },
   "dependencies": {
-    "dub": "^0.75.0",
+    "dub": "^0.75.1",
     "recharts": "^3.11.3"
   },
   "packageManager": "pnpm@12.29.0"
